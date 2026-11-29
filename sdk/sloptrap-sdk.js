@@ -23,6 +23,8 @@ export const SDK_VERSION = "2.0.0";
 export const BUNDLE_FORMAT = "sloptrap-bundle-v2";
 export const DEFAULT_REGISTRY_BASE = "https://sloptrap.github.io";
 export const DEFAULT_RANKINGS_ENDPOINT = "https://sloptrap-worker.fablestre.am";
+export const ATTRIBUTION_TEXT = "Powered by SlopTrap";
+export const ATTRIBUTION_URL = "https://sloptrap.github.io/";
 
 /** Pinned trust anchors (SPEC §1). Frozen arrays; the lookup sets are private to this module. */
 export const OFFICIAL_KEYS = Object.freeze([
@@ -1586,6 +1588,56 @@ export class SlopTrapStaticEngine {
     return r.enabled;
   }
 
+  _ensureExceptionsLoaded() {
+    if (this._exceptions instanceof Map) return this._exceptions;
+    this._exceptions = new Map();
+    const store = this._exceptionStorage ?? (typeof window !== "undefined" && window?.localStorage ? window.localStorage : null);
+    const key = this._exceptionStorageKey || "sloptrap_sdk_v2:exceptions";
+    if (store && typeof store.getItem === "function") {
+      try {
+        const raw = store.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (isPlainObject(parsed)) {
+          for (const [k, v] of Object.entries(parsed)) {
+            const norm = normalizeAccountKey(k);
+            if (norm && norm.length <= 101 && (v === "allow" || v === "block")) {
+              this._exceptions.set(norm, v);
+            }
+          }
+        }
+      } catch {}
+    }
+    return this._exceptions;
+  }
+
+  setException(account, choice, storageAdapter) {
+    const norm = normalizeAccountKey(account);
+    if (!norm || norm.length > 101 || !["allow", "block", "inherit"].includes(choice)) {
+      throw new Error("invalid account or exception choice (expected allow, block, or inherit)");
+    }
+    if (storageAdapter !== undefined) this._exceptionStorage = storageAdapter;
+    const map = this._ensureExceptionsLoaded();
+    if (choice === "inherit") map.delete(norm);
+    else map.set(norm, choice);
+    const store = this._exceptionStorage ?? (typeof window !== "undefined" && window?.localStorage ? window.localStorage : null);
+    const key = this._exceptionStorageKey || "sloptrap_sdk_v2:exceptions";
+    if (store && typeof store.setItem === "function") {
+      try {
+        store.setItem(key, JSON.stringify(Object.fromEntries(map)));
+      } catch {}
+    }
+    return choice;
+  }
+
+  getException(account) {
+    const norm = normalizeAccountKey(account);
+    return norm ? this._ensureExceptionsLoaded().get(norm) || "inherit" : "inherit";
+  }
+
+  listExceptions() {
+    return Object.fromEntries(this._ensureExceptionsLoaded());
+  }
+
   /** Evaluates a fingerprint. Never throws; rule failures are reported in `errors`. */
   async evaluate(fingerprint) {
     try {
@@ -1601,6 +1653,23 @@ export class SlopTrapStaticEngine {
   async _evaluate(fingerprint) {
     const fp = normalizeFingerprint(fingerprint, this.site);
     const accountKey = normalizeAccountKey(fp.channel.handle || fp.channel.channel_id);
+    if (accountKey) {
+      const ex = this.getException(accountKey);
+      if (ex === "allow") {
+        return {
+          site: this.site, score: 0, action: "allow", classification: "clean", channel_tag: "human-creator",
+          source: "local_exception", fast_path_list: false, newly_matched_rules: [], verified_rules: 0,
+          verified_blocking_rules: 0, outputs: [], errors: [], total_micros: 0,
+        };
+      }
+      if (ex === "block") {
+        return {
+          site: this.site, score: 100, action: "block", classification: "slop", channel_tag: "slop-general",
+          source: "local_exception", fast_path_list: false, newly_matched_rules: [], verified_rules: 0,
+          verified_blocking_rules: 0, outputs: [], errors: [], total_micros: 0,
+        };
+      }
+    }
     const active = [...this.rules.values()].filter(r => this._isActive(r));
 
     let listVerdict = null;
@@ -1951,6 +2020,9 @@ export class SlopTrapClient {
 
   listRules() { return this.engine.listRules(); }
   toggleRule(id, state) { return this.engine.toggleRule(id, state); }
+  setException(account, choice) { return this.engine.setException(account, choice); }
+  getException(account) { return this.engine.getException(account); }
+  listExceptions() { return this.engine.listExceptions(); }
 
   async evaluate(fp) {
     const res = await this.engine.evaluate(fp);

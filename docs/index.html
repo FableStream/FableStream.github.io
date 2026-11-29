@@ -32,7 +32,7 @@
       </div>
       <div class="g-header-actions">
         <button id="theme-toggle" class="g-btn g-btn_view_flat g-btn_icon" type="button" aria-label="Toggle theme"></button>
-        <a class="g-btn g-btn_view_outlined g-btn_size_s" href="https://github.com/FableStream/sloptrap" target="_blank" rel="noopener">
+        <a class="g-btn g-btn_view_outlined g-btn_size_s" href="https://github.com/FableStream" target="_blank" rel="noopener">
           GitHub
           <svg class="icon-14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 11L11 5M6 5h5v5"/></svg>
         </a>
@@ -48,9 +48,11 @@
           <ul>
             <li><a href="#studio">1. Rule Studio (Svelte 5 + Tauri)</a></li>
             <li><a href="#sdk">2. Library &amp; UI Integration</a></li>
-            <li><a href="#adapters">3. Pluggable Site Adapters</a></li>
-            <li><a href="#examples">4. Example Apps (YouTube TUI &amp; Extension)</a></li>
-            <li><a href="#trust">5. Bundle v2, Tiers &amp; Community Rules</a></li>
+            <li><a href="#language-sdks">3. Language, Framework &amp; CLI SDKs</a></li>
+            <li><a href="#worker-deploy">4. Serverless Worker SDK &amp; IaC</a></li>
+            <li><a href="#adapters">5. Pluggable Site Adapters</a></li>
+            <li><a href="#examples">6. Example Apps (YouTube TUI &amp; Extension)</a></li>
+            <li><a href="#trust">7. Bundle v2, Tiers &amp; Attribution License</a></li>
           </ul>
         </div>
       </aside>
@@ -63,7 +65,7 @@
           </p>
           <ul>
             <li><strong>Known Slop &amp; Known-Good Channel Sets (<code>AiSList</code> &amp; Extension):</strong> Load specified lists of Known Slop and Known Good channels/accounts (import channels flagged directly in <code>sloptrap-extension</code>, load YouTube slop channels from <a href="https://github.com/Override92/AiSList" target="_blank" rel="noopener"><code>Override92/AiSList</code></a>, or paste <code>@handles</code>/URLs) to measure live rule effectiveness (<code>Recall</code>, <code>Known Good Safe %</code>, <code>False Positives</code>, and <code>F1</code>) against their content.</li>
-            <li><strong>Publish → private review pipeline → Community tier:</strong> <strong>Publish to Leaderboard</strong> sends the rule project to the Cloudflare Worker (<code>POST /api/v1/rules/publish</code>, Turnstile-protected, exact-origin check), which validates it, rejects duplicates and stores it as <em>pending</em>. A private pipeline then compiles it with the trusted compiler, runs the static WASM audit and a hidden-holdout behavioural audit with a false-positive ceiling, and only then signs it with the <strong>community</strong> key as <code>community-&lt;slug&gt;</code>. Community rules are <strong>not reviewed or endorsed by maintainers and are never shown as verified</strong>; clients keep them disabled until the user turns on "Community rules". Nothing is compiled or signed in this public repository.</li>
+            <li><strong>Publish → private review pipeline → Community tier:</strong> <strong>Publish to Leaderboard</strong> sends the rule project to the Worker (<code>POST /api/v1/rules/publish</code>, Turnstile-protected, exact-origin check, structural/tautology/duplicate guards), which validates it and stores it as <em>pending</em>. A private pipeline then compiles it inside a restricted sandbox, runs the static WASM audit and a hidden-holdout behavioural audit with a false-positive ceiling, and only then signs it with the <strong>community</strong> key as <code>community-&lt;slug&gt;</code>. Community rules are <strong>not reviewed or endorsed by maintainers and are never shown as verified</strong>; clients keep them disabled until the user turns on "Community rules". Nothing is compiled or signed in this public repository.</li>
             <li><strong>Common Cross-Site Rule Syntax:</strong> Switch freely between the clean sentence-style Visual Builder and a readable cross-site DSL sharing signals such as <code>post.frequency</code>, <code>account.dormancy_days</code>, <code>post.title_reuse</code>, <code>text.formal_prose</code>, <code>voice.pacing_variance</code>, and <code>media.synthetic_ratio</code>.</li>
             <li><strong>Shared Variables &amp; Threshold Actions:</strong> Rules can add or set values on shared variables (e.g. <code>suspicion</code>, <code>script_risk</code>, <code>voice_risk</code>) accumulated across multiple rules and checked against thresholds (<code>block</code>, <code>hide</code>, <code>dim</code>, <code>warn</code>).</li>
             <li><strong>Token Sliders &amp; <code>.strule</code> Export:</strong> Tune <code>$token</code> sliders with live microsecond WebAssembly recompilation, run the static WASM audit locally, and export <code>sloptrap-bundle-v2</code> <code>.strule</code> files signed with your own key. A self-signed bundle is tier <em>unverified</em>: it can be loaded only by explicit local import, never from the registry.</li>
@@ -80,34 +82,26 @@ rule "High daily post frequency"
 decide "Block high-suspicion accounts"
   when suspicion &gt;= $block_cutoff
   then block</code></pre>
-          <pre><code>git clone git@github.com:sloptrap/sloptrap.git
-cd sloptrap
-npm install
-
-# Run in a browser
-npm run dev
-
-# Or run as a desktop application (Tauri v2 + Rust live URL extractor)
-npm run tauri dev</code></pre>
         </section>
 
         <section class="docs-section" id="sdk">
           <h2>2. Library &amp; Drop-in UI Integration</h2>
           <p>
-            Applications can embed SlopTrap either as a headless <strong>static rule evaluator</strong> or with <strong>prebuilt UI sections</strong> for full rule management.
+            Applications can embed SlopTrap either as a headless <strong>static rule or verified-list evaluator</strong> or with <strong>prebuilt UI sections</strong> including local account exceptions (<code>allow</code> / <code>block</code> / <code>inherit</code>).
           </p>
 
           <h3>Mode A — Static rule set (headless, zero network)</h3>
-          <pre><code>// JavaScript / Browser / Extension — sdk/sloptrap-sdk.js
+          <pre><code>// JavaScript / Browser / Extension — @sloptrap/sdk (or https://sloptrap.github.io/sdk/sloptrap-sdk.js)
 import { SlopTrapStaticEngine, normalizeAccountSnapshot } from "https://sloptrap.github.io/sdk/sloptrap-sdk.js";
 
 const engine = new SlopTrapStaticEngine({ site: "pinterest", verifiedOnly: true });
 await engine.loadBundles([myStaticStruleJson]);
+engine.setException("@trusted-creator", "allow");
 
 const fp = normalizeAccountSnapshot("pinterest", { handle: "@decor-mill-z4k", recentUploadsPerDay: 12 });
 const verdict = await engine.evaluate(fp); // { score, action: "allow" | "warn" | "block" }</code></pre>
 
-          <pre><code>// Go — pkg/sloptrap (in FableStream/sloptrap-tube-tui)
+          <pre><code>// Go — github.com/FableStream/sloptrap-sdk-go/pkg/sloptrap
 eng, err := sloptrap.NewStaticEngine(sloptrap.StaticConfig{
     Site:            sloptrap.SitePinterest,
     BuiltinVerified: true, // or BundlesFS: embeddedRulesFS / BundlesDir: "./rules"
@@ -125,14 +119,80 @@ verdict, err := eng.Evaluate(ctx, fingerprint)</code></pre>
             <sloptrap-rules-panel site="youtube" verified-only registry-url=".."></sloptrap-rules-panel>
           </div>
 
-          <h3>Mode C — Pre-matched public rule lists (<code>lists/&lt;site&gt;/&lt;rule_id&gt;.txt</code>)</h3>
+          <h3>Mode C — Cryptographically verified matched-account lists (<code>lists/&lt;site&gt;/&lt;rule_id&gt;.txt</code>)</h3>
           <p>
-            Every <strong>official</strong> rule has a matched-account list indexed by <code>lists/manifest.json</code> (with SHA-256 digests for delta sync). An account is listed only after reports from at least five distinct networks, and every row is re-validated when the site syncs (known site, official rule id for that site, well-formed account key). Clients check enabled official lists before running WASM; community rules never get lists and never use this fast path. Users can opt in (<code>contributeMatchedAccounts: true</code>) to report newly matched accounts.
+            Every rule list in <code>lists/manifest.json</code> carries an individual Ed25519 signature over <code>sloptrap-list-item-v2\n&lt;site&gt;\t&lt;rule_id&gt;\tlists/&lt;site&gt;/&lt;rule_id&gt;.txt\t&lt;count&gt;\t&lt;sha256&gt;\t&lt;generated_at&gt;</code> signed by the pinned list attestation key <code>303607bb2fc5bdebbb50021d3480d59da127d5c40122785ff4b6e228be54b3e1</code>. An account reaches quorum only after independent contributor reports across distinct subnets and ASNs. Native mobile, desktop, embedded, and media-player SDKs verify the SHA-256 digest, entry count, and Ed25519 signature directly before evaluating accounts in O(1) memory lookups.
           </p>
         </section>
 
+        <section class="docs-section" id="language-sdks">
+          <h2>3. Language, Framework &amp; CLI SDKs (<code>FableStream</code>)</h2>
+          <p>
+            All public SlopTrap SDKs are published as standalone repositories under <a href="https://github.com/FableStream" target="_blank" rel="noopener"><code>github.com/FableStream</code></a>. Choose an SDK according to your runtime's capability tier:
+          </p>
+
+          <h3>Full <code>.strule</code> v2 WebAssembly + Verified-List Engines</h3>
+          <p>Execute signed <code>sloptrap-bundle-v2</code> WebAssembly modules in a fuel/step-bounded sandbox, audit WASM sections, evaluate signed matched lists, and persist local user exceptions:</p>
+          <ul>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-javascript" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-javascript</code></a> (<code>@sloptrap/sdk</code>) — Browser, Node.js 22+, WebExtensions, Electron/Tauri runtime, and <code>&lt;sloptrap-rules-panel&gt;</code> Web Component.</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-go" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-go</code></a> — Pure-Go (<code>wazero</code>, no CGo) WASM engine, static WASM auditor, registry client, and persistent exceptions.</li>
+            <li><a href="https://github.com/FableStream/sloptrap-cli" target="_blank" rel="noopener"><code>FableStream/sloptrap-cli</code></a> (<code>@sloptrap/cli</code>) — Command-line <code>.strule</code> v2 auditor and streaming filter for <code>yt-dlp --dump-json</code> / NDJSON pipelines.</li>
+          </ul>
+
+          <h3>Bundle Verifiers &amp; Signed Matched-List Language SDKs</h3>
+          <p>
+            Native and scripting SDKs that do not embed a WebAssembly runtime evaluate <strong>Ed25519-verified <code>sloptrap-list-item-v2</code> matched lists</strong> in O(1) time (<code>loadVerifiedList</code> / <code>load_verified_list</code>), validate canonical 14-value <code>channel_tag</code> taxonomies, and persist local <code>allow</code> / <code>block</code> / <code>inherit</code> user overrides without network calls during evaluation:
+          </p>
+          <ul>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-python" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-python</code></a> — Python 3.10+: full <code>sloptrap-bundle-v2</code> &amp; manifest Ed25519 verifier plus <code>SlopTrapPolicy</code> verified matched-list evaluator.</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-java" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-java</code></a> — Java 17+ / Android / JVM (zero external dependencies; JDK <code>Ed25519</code> + <code>SHA-256</code>).</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-kotlin" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-kotlin</code></a> — Kotlin JVM &amp; Android SDK with idiomatic data classes and persistent exceptions.</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-swift" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-swift</code></a> — Swift 6+ for iOS, macOS, tvOS, visionOS (<code>CryptoKit</code>) and Linux (embedded C11 Ed25519).</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-objc" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-objc</code></a> — Objective-C / Apple <code>Foundation</code> (<code>STPolicy</code>) backed by portable C11 Ed25519 + SHA-256 (<code>STCrypto</code>; <code>Foundation</code>/<code>XCTest</code> targets build on macOS/Xcode while the C11 core builds on Linux/POSIX).</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-rust" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-rust</code></a> — Rust (zero external crate dependencies; embedded SHA-256 + RFC 8032 Ed25519).</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-c" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-c</code></a> — Portable C11 (zero external dependencies; O(1) FNV-1a open-addressing hash table + RFC 8032 Ed25519).</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-cpp" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-cpp</code></a> — Modern C++20 (zero external dependencies; <code>std::unordered_map</code> + embedded Ed25519).</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-csharp" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-csharp</code></a> — C# / .NET 8+ (zero NuGet dependencies).</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-dart" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-dart</code></a> — Dart 3 &amp; Flutter cross-platform mobile/desktop/web SDK (zero external pub dependencies).</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-ruby" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-ruby</code></a> — Ruby 3+ / Rails / Fediverse SDK (zero external gems; stdlib <code>OpenSSL</code> Ed25519 list &amp; bundle verifier).</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-zig" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-zig</code></a> — Zig SDK using <code>std.crypto.sign.Ed25519</code> (zero external dependencies).</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-lua" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-lua</code></a> — Pure Lua 5.1–5.4 &amp; LuaJIT SDK (zero external C modules), including <code>examples/mpv-sloptrap.lua</code> for automatic skipping in <code>mpv</code>.</li>
+          </ul>
+
+          <h3>SSR-Safe Web Framework UI Integrations</h3>
+          <p>Drop-in wrappers that SSR-safely mount <code>&lt;sloptrap-rules-panel&gt;</code>, forward change/exception events, and render the required visible <em>Powered by SlopTrap</em> settings attribution link:</p>
+          <ul>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-react" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-react</code></a> (<code>@sloptrap/sdk-react</code>)</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-preact" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-preact</code></a> (<code>@sloptrap/sdk-preact</code>)</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-vue" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-vue</code></a> (<code>@sloptrap/sdk-vue</code>)</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-svelte" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-svelte</code></a> (<code>@sloptrap/sdk-svelte</code>)</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-angular" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-angular</code></a> (<code>@sloptrap/sdk-angular</code>)</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-nextjs" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-nextjs</code></a> (<code>@sloptrap/sdk-nextjs</code>)</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-nuxt" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-nuxt</code></a> (<code>@sloptrap/sdk-nuxt</code>)</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-solid" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-solid</code></a> (<code>@sloptrap/sdk-solid</code>)</li>
+            <li><a href="https://github.com/FableStream/sloptrap-sdk-astro" target="_blank" rel="noopener"><code>FableStream/sloptrap-sdk-astro</code></a> (<code>@sloptrap/sdk-astro</code>)</li>
+          </ul>
+        </section>
+
+        <section class="docs-section" id="worker-deploy">
+          <h2>4. Self-Hosted Serverless Worker SDK &amp; IaC Deployment</h2>
+          <p>
+            Organizations running their own rule registry, contributor quorum pipeline, or community submission queue can self-host the portable backend and infrastructure templates:
+          </p>
+          <ul>
+            <li>
+              <strong><a href="https://github.com/FableStream/sloptrap-worker-sdk" target="_blank" rel="noopener"><code>FableStream/sloptrap-worker-sdk</code></a> (<code>@sloptrap/worker-sdk</code>):</strong>
+              Multi-provider serverless backend supporting <strong>Cloudflare Workers + D1</strong>, <strong>AWS Lambda (HTTP API v2 + EventBridge)</strong>, <strong>Google Cloud Run Functions + Cloud Scheduler</strong>, <strong>Azure Functions (Node v4 HTTP + Timer)</strong>, <strong>standalone Node.js HTTP / Docker</strong>, and a documented generic provider adapter contract backed by SQLite / Turso / <code>libSQL</code>. Includes OAuth PKCE + PoW contributor verification, subnet/ASN Sybil diversity enforcement, SQLite-backed cold-start rate limiting, trusted proxy IP extraction, optional WAF ban webhooks, and strict submission validation.
+            </li>
+            <li>
+              <strong><a href="https://github.com/FableStream/sloptrap-deploy" target="_blank" rel="noopener"><code>FableStream/sloptrap-deploy</code></a>:</strong>
+              Ready-to-apply <strong>Terraform</strong> modules for Cloudflare, AWS, Google Cloud, and Azure, plus <strong>Ansible</strong> (hardened <code>systemd</code> unit), <strong>NixOS</strong> (<code>flake.nix</code> + <code>services.sloptrap-worker</code> module), and <strong>Docker Compose</strong> deployments.
+            </li>
+          </ul>
+        </section>
+
         <section class="docs-section" id="adapters">
-          <h2>3. Pluggable Target Site Adapters</h2>
+          <h2>5. Pluggable Target Site Adapters</h2>
           <p>
             Site adapters decouple platform DOM/API extraction from <code>.strule</code> WebAssembly execution. Built-in adapters cover <code>youtube</code>, <code>tiktok</code>, and <code>pinterest</code>, while custom platforms register in one call:
           </p>
@@ -141,43 +201,48 @@ verdict, err := eng.Evaluate(ctx, fingerprint)</code></pre>
 registerSiteAdapter({
   siteId: "bluesky",
   displayName: "Bluesky",
-  matchUrl: url => /bsky\.app/i.test(url),
-  extract: actorData => normalizeAccountSnapshot("bluesky", actorData),
+  matchUrl: url =&gt; /bsky\.app/i.test(url),
+  extract: actorData =&gt; normalizeAccountSnapshot("bluesky", actorData),
 });</code></pre>
         </section>
 
         <section class="docs-section" id="examples">
-          <h2>4. Example Applications</h2>
+          <h2>6. Reference Applications</h2>
           <ul>
             <li>
-              <strong><a href="https://github.com/FableStream/sloptrap-tube-tui" target="_blank" rel="noopener"><code>FableStream/sloptrap-tube-tui</code></a> (Example YouTube Forensic TUI &amp; Server):</strong>
-              Reference Go terminal application combining YouTube upload-history dormancy analysis, <code>json3</code> caption prosody, optional 45-second <code>ffmpeg</code> EBU R128 dead-air probing, autonomous crawling, and local HTTP verification APIs with SlopTrap's <code>.strule</code> WebAssembly runtime.
+              <strong><a href="https://github.com/FableStream/sloptrap-tube-tui" target="_blank" rel="noopener"><code>FableStream/sloptrap-tube-tui</code></a> (YouTube Forensic TUI &amp; Server):</strong>
+              Go terminal application combining YouTube upload-history dormancy analysis, <code>json3</code> caption prosody, optional 45-second <code>ffmpeg</code> EBU R128 dead-air probing, autonomous crawling, and local HTTP verification APIs with SlopTrap's <code>.strule</code> WebAssembly runtime.
             </li>
             <li>
               <strong><a href="https://github.com/FableStream/sloptrap-extension" target="_blank" rel="noopener"><code>FableStream/sloptrap-extension</code></a> (Chromium &amp; Firefox Extension):</strong>
               Single-monorepo Manifest V3 extension filtering YouTube, TikTok, and Pinterest feeds in real time using static and registry-synced <strong>Official</strong> <code>.strule</code> bundles (plus <strong>Community</strong> bundles when the user enables them).
             </li>
           </ul>
-          <pre><code># Build &amp; run the example YouTube TUI application
-git clone git@github.com:sloptrap/sloptrap-tube-tui.git
-cd sloptrap-tube-tui
-go build -o sloptrap-tube-tui ./cmd/sloptrap
-./sloptrap-tube-tui --listen 0.0.0.0:8787</code></pre>
         </section>
+
         <section class="docs-section" id="trust">
-          <h2>5. Bundle format v2, trust tiers &amp; community rules</h2>
+          <h2>7. Bundle format v2, trust tiers &amp; attribution license</h2>
           <p>
-            All clients (Studio, the JS SDK and extension, the Go runtime and this site's auditor) read only <code>sloptrap-bundle-v2</code>. <strong>v1 support has been removed</strong> and the old v1 signing keys (<code>eb85cbf5…</code>, <code>33fee5d9…</code>) are revoked; a v1 bundle no longer loads anywhere.
+            All clients (Studio, the JS/Go/CLI runtimes, the native list SDKs, and this site's auditor) read only <code>sloptrap-bundle-v2</code> and <code>sloptrap-list-item-v2</code>. <strong>v1 support has been removed</strong> and the old v1 signing keys (<code>eb85cbf5…</code>, <code>33fee5d9…</code>) are revoked; a v1 bundle no longer loads anywhere.
           </p>
           <ul>
             <li><strong>Official</strong>: signed offline by a SlopTrap maintainer with the pinned official key <code>0540a396ece8ab0f9670a25e03b02e345450a1373b86a7d400dcad79ceec5cc1</code>. The official key is not in any CI system. Official is the only tier shown as verified, and enabled by default.</li>
             <li><strong>Community</strong>: anonymous submissions that passed the private pipeline's automated checks, signed with the community key <code>34c3c2ee0d51ae18fbf669dc441a51faa06bbfcbf5efa6adf73702d644c5c69e</code>. Their ids start with <code>community-</code>. They are not reviewed by maintainers, are off by default, and verified-only mode never loads them.</li>
+            <li><strong>List Attestations</strong>: quorum-matched account lists are signed by the list attestation key <code>303607bb2fc5bdebbb50021d3480d59da127d5c40122785ff4b6e228be54b3e1</code> over the canonical <code>sloptrap-list-item-v2</code> header, SHA-256 digest, and entry count.</li>
             <li><strong>Unverified</strong>: any other key. Never loaded from the registry; only by explicit local import, and always labelled unverified.</li>
           </ul>
           <p>
             The tier is computed from the signing key alone. Fields inside a bundle or a leaderboard feed (such as <code>verified</code> or <code>provenance</code>) carry no trust.
-            Bundles are <strong>not encrypted</strong>: the v1 "encryption" used a key derived from a public seed, so it was only obfuscation, and v2 ships the plain WASM module. See the <a href="../rules/#strule-crypto">WASM spec</a> for the signed fields and the audit rules.
+            Bundles are <strong>not encrypted</strong>: v2 ships the plain WASM module audited against <a href="../rules/#strule-crypto">the WASM spec</a>.
           </p>
+          <h3>Source-Available Attribution License</h3>
+          <p>
+            The SlopTrap SDKs, Worker SDK, and deployment repositories are distributed under a <strong>custom source-available attribution license</strong> (see <code>LICENSE</code> in each repository; it is not an OSI-approved license). You may freely use, copy, modify, embed, self-host, and redistribute the software commercially or non-commercially under a single operational condition:
+          </p>
+          <ul>
+            <li>If your application includes a user-visible settings screen, preferences page, or self-hosted web interface for content filtering or rule configuration, display a visible <strong>"Powered by SlopTrap"</strong> link to <a href="https://sloptrap.github.io/"><code>https://sloptrap.github.io/</code></a> at the bottom of the relevant settings section (included automatically by <code>&lt;sloptrap-rules-panel&gt;</code> and the framework UI components).</li>
+            <li>Headless backends, CLI pipelines, and applications without a settings UI have no extra UI requirement beyond preserving <code>LICENSE</code> in source distributions.</li>
+          </ul>
         </section>
       </article>
     </div>

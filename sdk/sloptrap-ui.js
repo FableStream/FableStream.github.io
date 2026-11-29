@@ -1,15 +1,15 @@
 /**
  * <sloptrap-rules-panel> — Drop-in Gravity UI Web Component
  * ---------------------------------------------------------
- * Embed full SlopTrap rule management (pluggable target site selector, Official/Community
- * tier badges, per-rule toggles, Verified-only guard, and Anonymous rule rankings opt-in) into any
+ * Embed full SlopTrap rule management (target site selector, Official/Community tier badges,
+ * per-rule toggles, Verified-only guard, local user exceptions, and attribution footer) into any
  * web application, browser extension options page, or Electron/Tauri view:
  *
  *   <script type="module" src="https://sloptrap.github.io/sdk/sloptrap-ui.js"></script>
  *   <sloptrap-rules-panel site="youtube" verified-only></sloptrap-rules-panel>
  */
 
-import { SlopTrapClient } from "./sloptrap-sdk.js";
+import { SlopTrapClient, ATTRIBUTION_TEXT, ATTRIBUTION_URL } from "./sloptrap-sdk.js";
 
 const TEMPLATE_CSS = `
   :host {
@@ -78,6 +78,16 @@ const TEMPLATE_CSS = `
     font-weight: 600;
     cursor: pointer;
   }
+  .btn-ghost {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 4px;
+    border: 1px solid var(--g-color-line-generic, rgba(255, 255, 255, 0.18));
+    background: transparent;
+    color: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
   .opts {
     display: flex;
     gap: 18px;
@@ -125,18 +135,69 @@ const TEMPLATE_CSS = `
     color: var(--g-color-text-complementary, rgba(255, 255, 255, 0.72));
     font-family: monospace;
   }
-  .status {
+  .exceptions {
+    padding: 10px 16px;
+    border-top: 1px solid var(--g-color-line-generic, rgba(255, 255, 255, 0.12));
+  }
+  .ex-form {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .ex-input, .ex-select {
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 5px;
+    border: 1px solid var(--g-color-line-generic, rgba(255, 255, 255, 0.18));
+    background: rgba(0, 0, 0, 0.22);
+    color: inherit;
+    font-family: inherit;
+    font-size: 12px;
+  }
+  .ex-list {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .ex-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    font-family: monospace;
+    font-size: 11px;
+  }
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
     padding: 8px 16px;
     border-top: 1px solid var(--g-color-line-generic, rgba(255, 255, 255, 0.12));
     font-size: 11px;
-    color: var(--g-color-text-hint, rgba(255, 255, 255, 0.45));
+    color: var(--g-color-text-hint, rgba(255, 255, 255, 0.5));
   }
+  .attr-link {
+    color: var(--g-color-text-link, rgb(255, 190, 92));
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .attr-link:hover { text-decoration: underline; }
 `;
 
-export class SlopTrapRulesPanel extends HTMLElement {
+const BaseElement = typeof HTMLElement !== "undefined" ? HTMLElement : class {};
+
+export class SlopTrapRulesPanel extends BaseElement {
   constructor() {
     super();
-    this.attachShadow({ mode: "open" });
+    if (typeof this.attachShadow === "function") {
+      this.attachShadow({ mode: "open" });
+    }
     this.client = null;
     this.statusText = "Initializing WASM sandbox…";
   }
@@ -145,11 +206,13 @@ export class SlopTrapRulesPanel extends HTMLElement {
     const initialSite = this.getAttribute("site") || "youtube";
     const verifiedOnly = this.hasAttribute("verified-only");
     const registryBaseUrl = this.getAttribute("registry-url") || undefined;
+    const rankingsEndpoint = this.getAttribute("rankings-url") || undefined;
 
     this.client = new SlopTrapClient({
       site: initialSite,
       verifiedOnly,
       registryBaseUrl,
+      rankingsEndpoint,
     });
     this.render();
     this.sync();
@@ -174,9 +237,10 @@ export class SlopTrapRulesPanel extends HTMLElement {
   }
 
   render() {
-    if (!this.client) return;
+    if (!this.client || !this.shadowRoot) return;
     const sites = this.client.availableSites || ["youtube", "tiktok", "pinterest"];
     const rules = this.client.listRules();
+    const exceptions = Object.entries(this.client.listExceptions());
 
     this.shadowRoot.innerHTML = `
       <style>${TEMPLATE_CSS}</style>
@@ -202,7 +266,6 @@ export class SlopTrapRulesPanel extends HTMLElement {
               : rules
                   .map(r => {
                     const m = r.manifest;
-                    // Tier comes from the SDK's pinned-key check (never from manifest fields).
                     const tier = r.tier === "official" || r.tier === "community" ? r.tier : "unverified";
                     const vBadge =
                       tier === "official"
@@ -228,7 +291,31 @@ export class SlopTrapRulesPanel extends HTMLElement {
                   .join("")
           }
         </div>
-        <div class="status">${this.esc(this.statusText)}</div>
+        <div class="exceptions">
+          <div class="r-name">Local Account Exceptions</div>
+          <div class="ex-form" id="ex-form">
+            <input class="ex-input" id="ex-account" type="text" placeholder="@handle or UC channel ID" aria-label="Account handle or ID" />
+            <select class="ex-select" id="ex-choice" aria-label="Exception action">
+              <option value="allow">Always Allow</option>
+              <option value="block">Always Block</option>
+            </select>
+            <button class="btn" id="ex-save-btn" type="button">Save Exception</button>
+          </div>
+          ${
+            exceptions.length > 0
+              ? `<div class="ex-list">${exceptions
+                  .map(
+                    ([acc, choice]) =>
+                      `<span class="ex-chip">${this.esc(acc)} · ${this.esc(choice)} <button type="button" class="btn-ghost" data-remove-ex="${this.esc(acc)}">×</button></span>`
+                  )
+                  .join("")}</div>`
+              : ""
+          }
+        </div>
+        <div class="footer">
+          <span>${this.esc(this.statusText)}</span>
+          <a class="attr-link" href="${this.esc(ATTRIBUTION_URL)}" target="_blank" rel="noopener">${this.esc(ATTRIBUTION_TEXT)}</a>
+        </div>
       </div>
     `;
 
@@ -250,7 +337,7 @@ export class SlopTrapRulesPanel extends HTMLElement {
 
     this.shadowRoot.getElementById("opt-community")?.addEventListener("change", ev => {
       this.client.setCommunityRules(ev.target.checked);
-      this.sync();  // community bundles are fetched at the next registry sync
+      this.sync();
     });
 
     this.shadowRoot.getElementById("opt-anon")?.addEventListener("change", ev => {
@@ -263,9 +350,38 @@ export class SlopTrapRulesPanel extends HTMLElement {
         this.dispatchEvent(new CustomEvent("sloptrap-change", { detail: { ruleId: chk.dataset.rule, enabled: ev.target.checked } }));
       });
     });
+
+    const saveException = () => {
+      const accInput = this.shadowRoot.getElementById("ex-account");
+      const choiceSel = this.shadowRoot.getElementById("ex-choice");
+      try {
+        this.client.setException(accInput?.value || "", choiceSel?.value || "allow");
+        this.dispatchEvent(new CustomEvent("sloptrap-exception", { detail: { exceptions: this.client.listExceptions() } }));
+        this.render();
+      } catch (err) {
+        this.statusText = String(err?.message || err);
+        this.render();
+      }
+    };
+
+    this.shadowRoot.getElementById("ex-save-btn")?.addEventListener("click", saveException);
+    this.shadowRoot.getElementById("ex-account")?.addEventListener("keydown", ev => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        saveException();
+      }
+    });
+
+    this.shadowRoot.querySelectorAll("button[data-remove-ex]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        this.client.setException(btn.dataset.removeEx, "inherit");
+        this.dispatchEvent(new CustomEvent("sloptrap-exception", { detail: { exceptions: this.client.listExceptions() } }));
+        this.render();
+      });
+    });
   }
 }
 
-if (!customElements.get("sloptrap-rules-panel")) {
+if (typeof customElements !== "undefined" && !customElements.get("sloptrap-rules-panel")) {
   customElements.define("sloptrap-rules-panel", SlopTrapRulesPanel);
 }
