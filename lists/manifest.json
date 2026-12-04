@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-03T07:33:33Z",
+  "generated_at": "2026-12-04T07:58:47Z",
   "public_key": "303607bb2fc5bdebbb50021d3480d59da127d5c40122785ff4b6e228be54b3e1",
-  "signature_b64": "w3uG0Nsd/ABDQElCMMJbrpb/mcpy5LoCV2X6ZK0IEK+BojtOWrC1U1Il63n+FDSugMGBG/gRJpgYfFMuEw90CQ==",
+  "signature_b64": "uEfKSqGhjC0ml2yyoCd+Vb2VF/PcF1WNM+U0rtfoiOvSfrdkm1K1WQ82YkA/JLqxiSFu/XIDunrMwrWBSS7aBQ==",
   "lists": {
     "pinterest/creative-ai-storytelling": {
       "site": "pinterest",
@@ -10,7 +10,7 @@
       "path": "lists/pinterest/creative-ai-storytelling.txt",
       "count": 0,
       "sha256": "7360474cb8ea53472cb659bc69d60670a2173a2b6b27546d11699827ed5543dc",
-      "signature_b64": "qni3G63FhNgy2ohbhVuCOhUUo0ERBSYYcYSff7asTSh+dMMFqtCjXKS9j0sRLaEdR2PH1FlO5bcCljz6ulnKAA==",
+      "signature_b64": "HhLNRnGQDTs0kj+6XREcfPOyGm8+7TShC46WLZqrnqVeCBF9kdEzVjuEsZCjWXXQvsNMye77w493/pEfWFciCw==",
       "classification": "creative_ai",
       "channel_tag": "creative-content"
     },
@@ -20,7 +20,7 @@
       "path": "lists/pinterest/pinterest-affiliate-domain-ring.txt",
       "count": 0,
       "sha256": "a2ce0cda0464ad4f72cfb61739a10a63506e0ac4febad86df3ed66c833f7159a",
-      "signature_b64": "sjq6hQUGYw5ojIEJ0uDbWth3QJO5wp6/t97AW+2sz71dkAGOXQbrsc12vncMhlvMx7D3NvWIrGOJsmZojPOgDQ==",
+      "signature_b64": "Xc/6DXA+dq3TmTQ1rABOat2Ip3JMKLAlqGdWAXu7uYlfbI+D5l/YZ6EmNNOFd/+/nAR+Y/6gmEZbEYQrbwbVDg==",
       "classification": "slop",
       "channel_tag": "slop-funnel-spam"
     },
@@ -30,7 +30,7 @@
       "path": "lists/pinterest/pinterest-ai-pin-mill.txt",
       "count": 0,
       "sha256": "20313562ba45ae2d4b813f731c198c5178f7892d7f75547770f403582c571c5c",
-      "signature_b64": "kFhbSdx1M7d23OuuixtkJZS3BzPej/putmYgztkVKbL0XuSW03mdzLI1k4vti6f0EigWBbGAMvWzbzNoPiMGAQ==",
+      "signature_b64": "yeSuM9RMQz3z+Pil4NCq1xBp4bvGkwpudOASX9SQec+g3NdjtUA86JH+kmYfAFVaWA0h3yNs1F3UYSHWwFqwDA==",
       "classification": "slop",
       "channel_tag": "slop-image-mill"
     },
@@ -40,7 +40,7 @@
       "path": "lists/tiktok/creative-ai-storytelling.txt",
       "count": 0,
       "sha256": "9afa8ed6f55bca252635b527dd73c4ec337042ef460d1f4b8eb60219d38303cf",
-      "signature_b64": "2UTwVsHTYsd46JMQc1LLQiRadXMnFw/lpqlbhNmEr5/71HvlQRF9aSG2Vnl5PPhRk3421bfj2DiYBJzGkLz9Cw==",
+      "signature_b64": "GfGVNXi3YDfgRU+LfuPGkaOASW+42CeKVC+aZTgmNZDEua9BpCNGUM7zhzd7rJkjwvZy3nRC2IqfoYRGNc/ZCA==",
       "classification": "creative_ai",
       "channel_tag": "creative-content"
     },
@@ -50,7 +50,7 @@
       "path": "lists/tiktok/tiktok-dormant-repost-ring.txt",
       "count": 0,
       "sha256": "2666dbb43c3be290ff4bd6de6803724371728f7dff7cecc68feb12cc799f8452",
-      "signature_b64": "eZFGWQVMuKYHmOkdzw1PkKCXy0f9xWiMmohGPw5nCLB8PtrrTTP5LU6E7vLaIV/uWtuqGe6kRD4V5dOszcsoAA==",
+      "signature_b64": "jS9wGAkeGYwX1cNSX8HKSOA+MvkIpA2Fs4PF80qaSYlEQf2ZDsiKJWVK1xFp3N/PCQQpcd9xNIZ+djOGxyR1Ag==",
       "classification": "slop",
       "channel_tag": "slop-hijacked-necro"
     },
@@ -60,7 +60,7 @@
       "path": "lists/tiktok/tiktok-tts-clip-farm.txt",
       "count": 0,
       "sha256": "9a0822ade9e8479d5952afe6982d3085f2be25a76f3fc05fe0d2cab820fa6408",
-      "signature_b64": "cuWWKFTRBL7Psth2sQlnOPdr4J5VdC0+QIRDCDcnAu7F8ibYe8iPT/y4rCbItZMwYpenasFjX3TDPDkIblalCA==",
+      "signature_b64": "zY0Fqc4M6+oi6ZIvqtLZlGqiCPqwMR0/0GgeTbj+bT+1erzCSDIFefUVZM4oJz0SLZ23XC1Ow2edleAPT1ttCQ==",
       "classification": "slop",
       "channel_tag": "slop-clip-mill"
     },
@@ -70,7 +70,7 @@
       "path": "lists/youtube/clone-farm-sentinel.txt",
       "count": 0,
       "sha256": "aa6644f644dbdc3fb726e3622fa4849231fae33845787ec10de5297aafe793a6",
-      "signature_b64": "O05fXeKTZ8kt5Dyi/U9I6epES+MH+zwx5X4QL6MMwlELMrO9KofioE5MywGG8JZDk/q1VkBLe7eVFKAEIrmLAQ==",
+      "signature_b64": "wrxC7Ze0ECvk3Y3jb3YF4i6Ci2nG2IEEiROrF+m8elWqWZjqFBvPxcry0Wfndkkazo2/KCTGszG+GKsRj8I6Aw==",
       "classification": "slop",
       "channel_tag": "slop-clone-farm"
     },
@@ -80,7 +80,7 @@
       "path": "lists/youtube/creative-ai-storytelling.txt",
       "count": 0,
       "sha256": "d863698250c303a09410f564f0956e562353c373c743f7cd940a4f8208b51129",
-      "signature_b64": "8N3zWavD3i6UZvNuOtO5HqVB+7rJXHJZ34rZcPXQQ/lPyg3smamg8BEXGzyzZ78X/OZuZh61y4wtDyar/J3WDQ==",
+      "signature_b64": "93adBYbkR1h8nueatVZet0viAEmO7N2PzfBpCF0mADSkHT97+CQ93D9MoIrSe07+KmTZkSTGqBBQmTzJoN6DCA==",
       "classification": "creative_ai",
       "channel_tag": "creative-content"
     },
@@ -90,7 +90,7 @@
       "path": "lists/youtube/llm-prosody-deep.txt",
       "count": 0,
       "sha256": "efecce310b4550aed1ed27899e6ec23c95564d4e2869752dc0ad33a51edc15ff",
-      "signature_b64": "Ks1q3KuVR4pvpCV0aRuHa/GAq9FBBha3cKEPtH4E6mYf6CuqyQrfSO8XvujMU7iqMd4k5o7tbFggt6SLDJiuCA==",
+      "signature_b64": "00KDmpvtZiNbciAZTHj0E6X7kpfAEwroBucX7EcfQ/VEDzi7UPrEDqjvlLGDOrGwE+6I6f3Q/gITglIB8NeeAw==",
       "classification": "slop",
       "channel_tag": "slop-info-channel"
     },
@@ -100,7 +100,7 @@
       "path": "lists/youtube/necro-hijack-guard.txt",
       "count": 0,
       "sha256": "809728bff64852cc635692aa12b07743573c83cd838f677c6e2fdb541d2a8dc2",
-      "signature_b64": "6KMfobXOXi7HxSXGe6qgPGehP6HGBCE24GSoK7URSh9fe7jTbFD7MkQui4OWqqTroUs/QfrwFD9wTehjV4JSDQ==",
+      "signature_b64": "rRNHc0axPuaLP/zy1hg6kqXjoKP/dZgN0rXbbC5WyG8vHePyE81XiiHEHRbmsysp4pPn//XGfZRtwZ1Jn8EyDQ==",
       "classification": "slop",
       "channel_tag": "slop-hijacked-necro"
     },
@@ -110,7 +110,7 @@
       "path": "lists/youtube/slop-cable-news-outrage.txt",
       "count": 0,
       "sha256": "1285de98bc1bedc51db288c1d123b2f768df449e19fe94c3e3272a47397da479",
-      "signature_b64": "QLAnP4wdd9WxEhA2FefWHWA7Zu0G6p0iEK4yytDQYnhg0ppXMy8E0EfKACFf/zN4/+lCYZ0sYSQCto2GgiWQBA==",
+      "signature_b64": "ICFHMDN+o+XM/lBReMHB8+kN/gu1m7LUx4VQonoHw40rsh31zvxsKILvrgH96z8Y7b18UViSoOamW8SJRAC2DA==",
       "classification": "slop",
       "channel_tag": "slop-news-chyron"
     },
@@ -120,7 +120,7 @@
       "path": "lists/youtube/slop-docu-essay-mill.txt",
       "count": 0,
       "sha256": "fe90084c3428b65e8b82da3fde2f705bf22b0127311078121386e1dbf4fffb3b",
-      "signature_b64": "8niBIhMTl/VYGYj5Nesly8QC7uMytHfLgXMsIzsOFfQY2B9pjIS1Kna7n0Jrf/URMzlqLDdVHJutC8Qr5MB0AA==",
+      "signature_b64": "HdGq17D/7CL9zyw0Mk6paAPs+O2Nk8y7QRVPBdO8ThDK6pHYTvXskmbqWft/drRkkEHr2TzogHr1fLPA9YTYBg==",
       "classification": "slop",
       "channel_tag": "slop-documentary"
     }
